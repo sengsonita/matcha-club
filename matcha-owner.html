@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Matcha Club · Owner">
+<title>The Matcha Club · Owner</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #1f3d2e; --forest-mid: #2d5240;
+    --sage: #7a9e82; --sage-light: #a8c4ac;
+    --cream: #f5f1e8; --cream-dark: #ede8dc;
+    --ink: #1a1a18; --muted: #6b6b5e;
+    --white: #ffffff; --cash: #2d6a4f; --aba: #1a4a8a;
+    --edited: #8a5a1a; --edited-bg: #fdf3e3;
+    --radius: 14px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+
+  /* PIN */
+  .pin-screen { position: fixed; inset: 0; background: var(--forest); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; padding: 40px 24px; }
+  .pin-screen.hidden { display: none; }
+  .pin-logo { font-family: 'Nunito', sans-serif; font-size: 28px; font-weight: 800; color: var(--cream); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .pin-sub  { font-size: 11px; color: var(--sage-light); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 48px; }
+  .pin-label { font-size: 12px; color: var(--sage-light); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px; }
+  .pin-dots { display: flex; gap: 14px; margin-bottom: 40px; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--sage-light); background: transparent; transition: background 0.15s; }
+  .pin-dot.filled { background: var(--sage-light); }
+  .pin-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; width: 100%; max-width: 280px; }
+  .pin-btn { aspect-ratio:1; border-radius:50%; border:none; background:rgba(255,255,255,0.08); color:var(--cream); font-family:'Cormorant Garamond',serif; font-size:26px; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.12s; }
+  .pin-btn:active { background:rgba(255,255,255,0.2); }
+  .pin-btn.del { font-family:'DM Sans',sans-serif; font-size:18px; }
+  .pin-error { color:#ff8a8a; font-size:13px; margin-top:16px; min-height:20px; letter-spacing:0.04em; }
+
+  /* HEADER */
+  header { background:var(--forest); color:var(--cream); padding:16px 20px 14px; position:sticky; top:0; z-index:100; box-shadow:0 2px 12px rgba(0,0,0,0.18); }
+  .header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .brand-name { font-family:'Nunito',sans-serif; font-size:22px; font-weight:800; letter-spacing:0.03em; color:var(--cream); text-transform:uppercase; line-height:1; }
+  .brand-sub  { font-size:10px; letter-spacing:0.18em; color:var(--sage-light); text-transform:uppercase; font-weight:300; margin-top:2px; }
+  .owner-badge { background:rgba(168,198,172,0.25); border:1px solid var(--sage); border-radius:20px; padding:4px 10px; font-size:10px; color:var(--sage-light); letter-spacing:0.08em; text-transform:uppercase; }
+  .lock-btn { background:none; border:none; color:var(--sage-light); font-size:18px; cursor:pointer; padding:4px; }
+
+  /* day selector */
+  .day-selector { display:flex; align-items:center; gap:8px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  .day-selector::-webkit-scrollbar { display:none; }
+  .day-pill { padding:6px 14px; border-radius:100px; border:1.5px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.06); font-size:11px; color:var(--sage-light); white-space:nowrap; cursor:pointer; transition:all 0.15s; font-family:'DM Sans',sans-serif; letter-spacing:0.04em; flex-shrink:0; }
+  .day-pill.active { background:rgba(168,230,184,0.2); border-color:#a8e6b8; color:#a8e6b8; }
+  .day-pill.closed::after { content:' ✓'; opacity:0.6; }
+  .day-pill.open-day { border-color:rgba(168,230,184,0.5); }
+
+  .totals-bar { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .total-chip { background:rgba(255,255,255,0.08); border-radius:var(--radius-sm); padding:8px 10px; text-align:center; }
+  .total-chip .amount { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:600; color:var(--white); line-height:1; }
+  .total-chip .label  { font-size:9px; color:var(--sage-light); letter-spacing:0.08em; text-transform:uppercase; margin-top:3px; }
+  .total-chip.highlight .amount { color:#a8e6b8; }
+
+  /* TABS */
+  .tabs { display:flex; background:var(--cream-dark); border-bottom:1px solid rgba(0,0,0,0.06); padding:0 16px; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { padding:12px 16px; font-size:12px; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; transition:all 0.2s; background:none; border-top:none; border-left:none; border-right:none; font-family:'DM Sans',sans-serif; }
+  .tab.active { color:var(--forest); border-bottom-color:var(--forest); }
+
+  .view { display:none; padding:16px; }
+  .view.active { display:block; }
+
+  /* DAY STATUS CARD */
+  .day-status-card { border-radius:var(--radius); padding:14px 16px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; }
+  .day-status-card.open  { background:#e8f5ee; border:1px solid #b8dfc8; }
+  .day-status-card.closed { background:#f0f0ec; border:1px solid var(--cream-dark); }
+  .day-status-card.not-started { background:#fdf3e3; border:1px solid #e8d5b0; }
+  .dsc-label { font-size:12px; font-weight:600; }
+  .dsc-label.open  { color:var(--cash); }
+  .dsc-label.closed { color:var(--muted); }
+  .dsc-label.not-started { color:#8a5a1a; }
+  .dsc-time { font-size:11px; color:var(--muted); margin-top:2px; }
+  .dsc-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .dsc-dot.open  { background:var(--cash); animation:pulse 2s infinite; }
+  .dsc-dot.closed { background:#bbb; }
+  .dsc-dot.not-started { background:#c8a060; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* LOG */
+  .log-empty { text-align:center; padding:48px 20px; color:var(--muted); font-size:13px; }
+  .log-empty .emoji { font-size:32px; margin-bottom:10px; }
+  .tx-item { background:var(--white); border-radius:var(--radius); padding:12px 14px; margin-bottom:8px; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+  .tx-item.was-edited { border-left:3px solid var(--edited); }
+  .tx-item.staff-edited { border-left:3px solid #c0473a; }
+  .tx-row { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+  .tx-time { font-size:11px; color:var(--muted); letter-spacing:0.04em; }
+  .tx-amount { font-family:'Cormorant Garamond',serif; font-size:18px; font-weight:600; color:var(--forest); }
+  .tx-method { font-size:10px; padding:2px 8px; border-radius:20px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase; display:inline-block; margin-top:3px; }
+  .tx-method.cash { background:#e8f5ee; color:var(--cash); }
+  .tx-method.aba  { background:#e8eef5; color:var(--aba); }
+  .tx-items { font-size:12px; color:var(--muted); line-height:1.6; }
+  .tx-actions { display:flex; gap:6px; align-items:center; }
+  .tx-edit { background:none; border:1px solid var(--cream-dark); border-radius:6px; padding:3px 9px; font-size:11px; color:var(--muted); cursor:pointer; font-family:'DM Sans',sans-serif; }
+  .tx-edit:active { background:var(--cream-dark); }
+  .tx-delete { background:none; border:none; color:#ccc; font-size:18px; cursor:pointer; padding:2px 4px; line-height:1; }
+  .tx-delete:active { color:#e05050; }
+  .edited-badge { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; border-radius:20px; padding:2px 8px; margin-left:6px; }
+  .edited-badge.staff { background:#fde8e8; color:#b33a3a; }
+  .edited-badge.owner { background:var(--edited-bg); color:var(--edited); }
+  .edit-history { margin-top:8px; padding-top:8px; border-top:1px dashed #e0d8ca; }
+  .edit-history-title { font-size:10px; color:var(--edited); letter-spacing:0.06em; text-transform:uppercase; font-weight:600; margin-bottom:4px; }
+  .edit-entry { font-size:11px; color:var(--muted); line-height:1.7; margin-bottom:1px; }
+  .edit-entry .removed { color:#c0473a; text-decoration:line-through; }
+  .edit-entry .added   { color:var(--cash); }
+
+  /* REPORT */
+  .report-card { background:var(--white); border-radius:var(--radius); padding:16px; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+  .report-title { font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; font-weight:500; }
+  .report-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--cream-dark); font-size:13px; }
+  .report-row:last-child { border-bottom:none; }
+  .report-row .qty { color:var(--muted); font-size:12px; margin-left:6px; }
+  .report-row .val { font-family:'Cormorant Garamond',serif; font-size:16px; font-weight:600; color:var(--forest); }
+  .split-bar { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+  .split-item { background:var(--cream); border-radius:var(--radius-sm); padding:10px 12px; text-align:center; }
+  .split-item .s-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .split-item .s-val { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:600; margin-top:2px; }
+  .split-item.cash .s-val { color:var(--cash); }
+  .split-item.aba  .s-val { color:var(--aba); }
+  .stat-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--cream-dark); font-size:13px; }
+  .stat-row:last-child { border-bottom:none; }
+  .stat-row .val { font-family:'Cormorant Garamond',serif; font-size:16px; font-weight:600; color:var(--forest); }
+
+  /* HISTORY VIEW */
+  .history-day-card { background:var(--white); border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; box-shadow:0 1px 4px rgba(0,0,0,0.05); cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+  .history-day-card:active { background:var(--cream-dark); }
+  .hdc-date { font-size:14px; font-weight:500; color:var(--ink); }
+  .hdc-meta { font-size:11px; color:var(--muted); margin-top:2px; }
+  .hdc-right { text-align:right; }
+  .hdc-total { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:600; color:var(--forest); }
+  .hdc-status { font-size:10px; letter-spacing:0.06em; text-transform:uppercase; margin-top:2px; }
+  .hdc-status.closed { color:var(--muted); }
+  .hdc-status.open   { color:var(--cash); }
+
+  /* EDIT MODAL */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:200; align-items:flex-end; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--white); border-radius:20px 20px 0 0; padding:24px 20px 40px; width:100%; max-width:480px; animation:slideUp 0.28s cubic-bezier(0.34,1.2,0.64,1); }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .modal-handle { width:36px; height:4px; background:var(--cream-dark); border-radius:2px; margin:0 auto 20px; }
+  .modal-title { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:600; color:var(--forest); margin-bottom:4px; }
+  .modal-sub   { font-size:12px; color:var(--muted); margin-bottom:16px; }
+  .edit-modal-body { max-height:55vh; overflow-y:auto; }
+  .edit-item-row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--cream-dark); gap:10px; }
+  .edit-item-row:last-child { border-bottom:none; }
+  .edit-item-name  { font-size:13px; color:var(--ink); flex:1; }
+  .edit-item-price { font-size:12px; color:var(--muted); }
+  .btn-count { width:32px; height:32px; border-radius:50%; border:none; font-size:18px; font-weight:300; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s; font-family:'DM Sans',sans-serif; line-height:1; }
+  .btn-minus { background:var(--cream-dark); color:var(--muted); }
+  .btn-minus:active { background:#d9d4c7; transform:scale(0.92); }
+  .btn-plus  { background:var(--forest); color:var(--white); }
+  .btn-plus:active  { background:var(--forest-mid); transform:scale(0.92); }
+  .item-count { font-family:'Cormorant Garamond',serif; font-size:14px; color:var(--muted); min-width:28px; text-align:center; }
+  .item-count.has-sales { color:var(--forest); font-weight:600; }
+  .modal-confirm-btn { width:100%; padding:15px; background:var(--forest); color:var(--white); border:none; border-radius:var(--radius); font-family:'Cormorant Garamond',serif; font-size:17px; font-weight:500; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; margin-top:14px; }
+  .modal-confirm-btn:active { background:var(--forest-mid); }
+  .modal-cancel-btn { width:100%; padding:12px; margin-top:8px; background:none; border:none; font-family:'DM Sans',sans-serif; font-size:13px; color:var(--muted); cursor:pointer; }
+
+  /* MENU MANAGEMENT */
+  .menu-cat-block { margin-bottom: 24px; }
+  .menu-cat-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .menu-cat-title { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .add-item-btn { background:var(--forest); color:var(--white); border:none; border-radius:20px; padding:5px 14px; font-size:11px; font-family:'DM Sans',sans-serif; cursor:pointer; letter-spacing:0.04em; }
+  .add-item-btn:active { background:var(--forest-mid); }
+
+  .menu-manage-item { background:var(--white); border-radius:var(--radius); padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; gap:10px; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+  .mmi-info { flex:1; min-width:0; }
+  .mmi-name { font-size:14px; font-weight:500; color:var(--ink); }
+  .mmi-price { font-size:12px; color:var(--muted); margin-top:2px; }
+  .mmi-actions { display:flex; gap:6px; flex-shrink:0; }
+  .mmi-edit-btn { background:none; border:1px solid var(--cream-dark); border-radius:6px; padding:5px 10px; font-size:11px; color:var(--muted); cursor:pointer; font-family:'DM Sans',sans-serif; }
+  .mmi-edit-btn:active { background:var(--cream-dark); }
+  .mmi-del-btn { background:none; border:1px solid #f0d5d5; border-radius:6px; padding:5px 10px; font-size:11px; color:#c0473a; cursor:pointer; font-family:'DM Sans',sans-serif; }
+  .mmi-del-btn:active { background:#fef0ee; }
+  .mmi-unavail { opacity:0.45; }
+
+  /* item form modal */
+  .form-field { margin-bottom:14px; }
+  .form-label { font-size:11px; color:var(--muted); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:6px; display:block; }
+  .form-input { width:100%; padding:12px 14px; border:1.5px solid var(--cream-dark); border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-size:15px; color:var(--ink); background:var(--white); outline:none; }
+  .form-input:focus { border-color:var(--sage); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .cat-select { width:100%; padding:12px 14px; border:1.5px solid var(--cream-dark); border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-size:15px; color:var(--ink); background:var(--white); outline:none; appearance:none; }
+  .toggle-row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; }
+  .toggle-label { font-size:14px; color:var(--ink); }
+  .toggle { width:44px; height:26px; border-radius:13px; background:var(--cream-dark); border:none; cursor:pointer; position:relative; transition:background 0.2s; flex-shrink:0; }
+  .toggle.on { background:var(--forest); }
+  .toggle::after { content:''; position:absolute; width:20px; height:20px; border-radius:50%; background:var(--white); top:3px; left:3px; transition:transform 0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+  .toggle.on::after { transform:translateX(18px); }
+
+  /* INVENTORY */
+  .inv-ingredient { background:var(--white); border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+  .inv-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .inv-name { font-size:15px; font-weight:500; color:var(--ink); }
+  .inv-level { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:600; }
+  .inv-level.ok     { color:var(--forest); }
+  .inv-level.low    { color:#c8820a; }
+  .inv-level.empty  { color:#c0473a; }
+  .inv-bar-wrap { background:var(--cream-dark); border-radius:100px; height:8px; margin-bottom:10px; overflow:hidden; }
+  .inv-bar { height:100%; border-radius:100px; transition:width 0.4s ease; }
+  .inv-bar.ok    { background:var(--sage); }
+  .inv-bar.low   { background:#e8a020; }
+  .inv-bar.empty { background:#c0473a; }
+  .inv-meta { display:flex; justify-content:space-between; align-items:center; }
+  .inv-meta-left { font-size:11px; color:var(--muted); line-height:1.5; }
+  .inv-topup-btn { background:var(--forest); color:var(--white); border:none; border-radius:20px; padding:6px 14px; font-size:11px; font-family:'DM Sans',sans-serif; cursor:pointer; letter-spacing:0.04em; }
+  .inv-topup-btn:active { background:var(--forest-mid); }
+  .inv-usage-block { background:var(--cream); border-radius:var(--radius-sm); padding:10px 12px; margin-top:10px; }
+  .inv-usage-title { font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; font-weight:500; }
+  .inv-usage-row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); padding:3px 0; }
+  .inv-status-banner { border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:14px; font-size:13px; font-weight:500; }
+  .inv-status-banner.all-ok  { background:#e8f5ee; color:var(--cash); }
+  .inv-status-banner.has-low { background:#fdf3e3; color:#8a5a1a; }
+  .inv-status-banner.has-empty { background:#fde8e8; color:#b33a3a; }
+  .inv-section-label { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:20px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--cream-dark); }
+  .inv-section-label:first-child { margin-top:0; }
+
+  /* topup modal */
+  .topup-ingredient-name { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:600; color:var(--forest); margin-bottom:4px; }
+  .topup-current { font-size:12px; color:var(--muted); margin-bottom:20px; }
+  .quick-topup { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--forest); color:var(--white); padding:10px 20px; border-radius:100px; font-size:13px; font-weight:500; z-index:999; transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); white-space:nowrap; pointer-events:none; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<div class="pin-screen" id="pinScreen">
+  <div class="pin-logo">The Matcha Club</div>
+  <div class="pin-sub">Owner Access</div>
+  <div class="pin-label">Enter PIN</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+    <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+  </div>
+  <div class="pin-grid">
+    <button class="pin-btn" onclick="pinPress('1')">1</button>
+    <button class="pin-btn" onclick="pinPress('2')">2</button>
+    <button class="pin-btn" onclick="pinPress('3')">3</button>
+    <button class="pin-btn" onclick="pinPress('4')">4</button>
+    <button class="pin-btn" onclick="pinPress('5')">5</button>
+    <button class="pin-btn" onclick="pinPress('6')">6</button>
+    <button class="pin-btn" onclick="pinPress('7')">7</button>
+    <button class="pin-btn" onclick="pinPress('8')">8</button>
+    <button class="pin-btn" onclick="pinPress('9')">9</button>
+    <button class="pin-btn"></button>
+    <button class="pin-btn" onclick="pinPress('0')">0</button>
+    <button class="pin-btn del" onclick="pinDel()">⌫</button>
+  </div>
+  <div class="pin-error" id="pinError"></div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <header>
+    <div class="header-top">
+      <div><div class="brand-name">The Matcha Club</div><div class="brand-sub">Phnom Penh 1997</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="owner-badge">Owner</div>
+        <div id="syncDot" style="width:8px;height:8px;border-radius:50%;background:#a8e6b8;transition:background 0.3s" title="Cloud sync"></div>
+        <button class="lock-btn" onclick="lockApp()">🔒</button>
+      </div>
+    </div>
+    <div class="day-selector" id="daySelector"></div>
+    <div class="totals-bar">
+      <div class="total-chip highlight"><div class="amount" id="totalRevenue">$0.00</div><div class="label">Revenue</div></div>
+      <div class="total-chip"><div class="amount" id="totalCash">$0.00</div><div class="label">Cash</div></div>
+      <div class="total-chip"><div class="amount" id="totalAba">$0.00</div><div class="label">ABA</div></div>
+      <div class="total-chip" style="background:rgba(0,177,79,0.15)"><div class="amount" id="totalGrab" style="color:#7de8aa">$0.00</div><div class="label">Grab</div></div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('log',this)">Log</button>
+    <button class="tab" onclick="switchTab('report',this)">Report</button>
+    <button class="tab" onclick="switchTab('history',this)">All Days</button>
+    <button class="tab" onclick="switchTab('menu',this)">Menu</button>
+    <button class="tab" onclick="switchTab('inventory',this)">Inventory</button>
+  </div>
+
+  <div class="view active" id="view-log"><div id="logContainer"></div></div>
+  <div class="view" id="view-report">
+    <div class="report-card">
+      <div class="report-title">Revenue Split</div>
+      <div class="split-bar">
+        <div class="split-item cash"><div class="s-label">Cash</div><div class="s-val" id="rCash">$0.00</div></div>
+        <div class="split-item aba"><div class="s-label">ABA</div><div class="s-val" id="rAba">$0.00</div></div>
+      </div>
+    </div>
+    <div class="report-card"><div class="report-title">Stats</div><div id="rStats"></div></div>
+    <div class="report-card"><div class="report-title">Items Sold</div><div id="rItems"></div></div>
+  </div>
+  <div class="view" id="view-history"><div id="historyContainer"></div></div>
+  <div class="view" id="view-menu"><div id="menuManageContainer"></div></div>
+  <div class="view" id="view-inventory"><div id="inventoryContainer"></div></div>
+</div>
+
+<!-- ITEM FORM MODAL -->
+<div class="modal-overlay" id="itemFormModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="itemFormTitle">Add Drink</div>
+    <div class="modal-sub" id="itemFormSub">Fill in the details below</div>
+    <div class="form-field">
+      <label class="form-label">Drink Name</label>
+      <input class="form-input" id="itemName" type="text" placeholder="e.g. Matcha Latte">
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <label class="form-label">Price (USD)</label>
+        <input class="form-input" id="itemPrice" type="number" step="0.25" min="0" placeholder="0.00">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Category</label>
+        <select class="cat-select" id="itemCat">
+          <option value="matcha">Matcha</option>
+          <option value="coffee">Coffee</option>
+          <option value="tea">Tea</option>
+        </select>
+      </div>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Available to sell</span>
+      <button class="toggle on" id="itemAvailToggle" onclick="toggleAvail()"></button>
+    </div>
+    <button class="modal-confirm-btn" onclick="saveItem()" style="margin-top:10px">Save Drink</button>
+    <button class="modal-cancel-btn" onclick="closeItemForm()">Cancel</button>
+  </div>
+</div>
+
+<!-- TOPUP MODAL -->
+<div class="modal-overlay" id="topupModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Top Up Stock</div>
+    <div class="topup-ingredient-name" id="topupName"></div>
+    <div class="topup-current" id="topupCurrent"></div>
+    <div class="form-field">
+      <label class="form-label">Add Amount</label>
+      <input class="form-input" id="topupAmount" type="number" min="0" step="100" placeholder="0">
+      <div style="font-size:11px;color:var(--muted);margin-top:4px" id="topupUnit"></div>
+    </div>
+    <div class="quick-topup" id="quickTopup"></div>
+    <div class="form-field">
+      <label class="form-label">Set Low Stock Warning At</label>
+      <input class="form-input" id="topupThreshold" type="number" min="0" placeholder="e.g. 1000">
+      <div style="font-size:11px;color:var(--muted);margin-top:4px" id="topupThresholdUnit"></div>
+    </div>
+    <button class="modal-confirm-btn" onclick="confirmTopup()">Save</button>
+    <button class="modal-cancel-btn" onclick="closeTopup()">Cancel</button>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Edit Order</div>
+    <div class="modal-sub" id="editModalSub"></div>
+    <div class="edit-modal-body" id="editItems"></div>
+    <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--forest)" id="editTotal"></span>
+      <span style="font-size:11px;color:var(--muted)">New total</span>
+    </div>
+    <button class="modal-confirm-btn" onclick="confirmEdit()">Save Changes</button>
+    <button class="modal-cancel-btn" onclick="closeEditModal()">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SUPABASE ──
+const SB_URL='https://qpzmplhtjhmiidwpmgzi.supabase.co';
+const SB_KEY='sb_publishable_m_QWsF1yUpEguF49UO39Yw_X1HbNtUd';
+const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
+async function sbGet(table){try{const r=await fetch(SB_URL+'/rest/v1/'+table+'?select=*',{headers:SB_H});if(!r.ok)return null;return await r.json();}catch(e){return null;}}
+async function sbUpsert(table,data){try{await fetch(SB_URL+'/rest/v1/'+table,{method:'POST',headers:{...SB_H,'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(data)});}catch(e){}}
+async function sbDelete(table,col,val){try{await fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+val,{method:'DELETE',headers:SB_H});}catch(e){}}
+async function pullCloud(){
+  const [txR,dyR,mnR,ivR]=await Promise.all([sbGet('transactions'),sbGet('days'),sbGet('menu'),sbGet('inventory')]);
+  if(txR&&txR.length){const list=txR.map(r=>({id:r.id,ts:r.ts,dayDate:r.day_date,items:r.items,total:r.total,method:r.method,grabOrderId:r.grab_order_id,grabCommission:r.grab_commission,grabNet:r.grab_net,cashGiven:r.cash_given,change:r.change_amount,editLog:r.edit_log||[]}));list.sort((a,b)=>new Date(b.ts)-new Date(a.ts));localStorage.setItem('mc_transactions',JSON.stringify(list));}
+  if(dyR&&dyR.length){const list=dyR.map(r=>({date:r.date,openedAt:r.opened_at,closedAt:r.closed_at,reopenedAt:r.reopened_at}));localStorage.setItem('mc_days',JSON.stringify(list));}
+  if(mnR&&mnR.length){const m=mnR.find(r=>r.id==='main');if(m)localStorage.setItem('mc_menu',JSON.stringify(m.data));}
+  if(ivR&&ivR.length){const v=ivR.find(r=>r.id==='main');if(v)localStorage.setItem('mc_inventory',JSON.stringify(v.data));}
+}
+async function pushTx(tx){await sbUpsert('transactions',[{id:tx.id,ts:tx.ts,day_date:tx.dayDate,items:tx.items,total:tx.total,method:tx.method,grab_order_id:tx.grabOrderId||null,grab_commission:tx.grabCommission||null,grab_net:tx.grabNet||null,cash_given:tx.cashGiven||null,change_amount:tx.change||null,edit_log:tx.editLog||[]}]);}
+async function pushDay(d){await sbUpsert('days',[{date:d.date,opened_at:d.openedAt,closed_at:d.closedAt||null,reopened_at:d.reopenedAt||null}]);}
+async function pushMenu(m){await sbUpsert('menu',[{id:'main',data:m}]);}
+async function pushInventory(inv){await sbUpsert('inventory',[{id:'main',data:inv}]);}
+async function deleteTxCloud(id){await sbDelete('transactions','id',id);}
+function showSync(ok){const el=document.getElementById('syncDot');if(el)el.style.background=ok?'#a8e6b8':'#ffaaaa';}
+const DEFAULT_MENU = {
+  matcha:[
+    {id:'m1',name:'Iced Matcha Latte',  price:4.50, available:true},
+    {id:'m2',name:'Matcha Lemonade',    price:4.25, available:true},
+    {id:'m3',name:'Matcha Tonic',       price:4.00, available:true},
+    {id:'m4',name:'Pure Matcha',        price:3.50, available:true},
+    {id:'m5',name:'Matcha Oat Latte',   price:4.75, available:true},
+  ],
+  coffee:[
+    {id:'c1',name:'Iced Americano',price:3.25, available:true},
+    {id:'c2',name:'Iced Latte',    price:4.00, available:true},
+    {id:'c3',name:'Cold Brew',     price:3.75, available:true},
+  ],
+  tea:[
+    {id:'t1',name:'Thai Iced Tea',     price:3.50, available:true},
+    {id:'t2',name:'Jasmine Iced Tea',  price:3.25, available:true},
+    {id:'t3',name:'Drink of the Month',price:4.90, available:true},
+  ]
+};
+
+function loadMenu() {
+  return JSON.parse(localStorage.getItem('mc_menu') || 'null') || DEFAULT_MENU;
+}
+function saveMenu(m) {
+  localStorage.setItem('mc_menu', JSON.stringify(m));
+  pushMenu(m);
+}
+
+let MENU = loadMenu();
+
+const PIN = '1997';
+let pinEntry = '';
+let transactions = [], days = [];
+let editTxId = null, editCounts = {};
+let viewingDate = new Date().toDateString(); // which day we're looking at
+
+function fmt(n){return '$'+n.toFixed(2);}
+function allItems(){return Object.values(MENU).flat();}
+function getItem(id){for(const cat of Object.values(MENU)){const f=cat.find(i=>i.id===id);if(f)return f;}}
+function txForDate(d){return transactions.filter(t=>t.dayDate===d);}
+
+function loadData(){
+  transactions = JSON.parse(localStorage.getItem('mc_transactions')||'[]');
+  days = JSON.parse(localStorage.getItem('mc_days')||'[]');
+  MENU = loadMenu();
+}
+async function refreshFromCloud(){
+  await pullCloud();
+  loadData();
+}
+
+// ── PIN ──
+function pinPress(d){
+  if(!d||pinEntry.length>=4) return;
+  pinEntry+=d; updateDots();
+  if(pinEntry.length===4){
+    setTimeout(()=>{
+      if(pinEntry===PIN){
+        document.getElementById('pinScreen').classList.add('hidden');
+        document.getElementById('app').style.display='block';
+        refreshFromCloud().then(()=>{
+          renderDaySelector(); renderLog(); updateHeader();
+        });
+      } else {
+        document.getElementById('pinError').textContent='Incorrect PIN, try again';
+        pinEntry=''; updateDots();
+        setTimeout(()=>document.getElementById('pinError').textContent='',1500);
+      }
+    },120);
+  }
+}
+function pinDel(){pinEntry=pinEntry.slice(0,-1);updateDots();}
+function updateDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).className='pin-dot'+(i<pinEntry.length?' filled':'');}
+function lockApp(){
+  pinEntry='';updateDots();
+  document.getElementById('pinScreen').classList.remove('hidden');
+  document.getElementById('app').style.display='none';
+  document.getElementById('pinError').textContent='';
+}
+
+// ── DAY SELECTOR ──
+function renderDaySelector(){
+  loadData();
+  const todayStr = new Date().toDateString();
+
+  // Collect all unique dates that have transactions or day records
+  const dateSet = new Set();
+  transactions.forEach(t=>{ if(t.dayDate) dateSet.add(t.dayDate); });
+  days.forEach(d=>dateSet.add(d.date));
+  if(!dateSet.has(todayStr)) dateSet.add(todayStr);
+
+  const sorted = [...dateSet].sort((a,b)=>new Date(b)-new Date(a));
+
+  document.getElementById('daySelector').innerHTML = sorted.map(dateStr=>{
+    const dayRec = days.find(d=>d.date===dateStr);
+    const isClosed = dayRec && dayRec.closedAt;
+    const isOpen   = dayRec && dayRec.openedAt && !dayRec.closedAt;
+    const isActive = dateStr === viewingDate;
+    const isToday  = dateStr === todayStr;
+    const label = isToday ? 'Today' : new Date(dateStr).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    let cls = 'day-pill';
+    if(isActive) cls+=' active';
+    if(isClosed) cls+=' closed';
+    if(isOpen)   cls+=' open-day';
+    return `<button class="${cls}" onclick="selectDay('${dateStr}')">${label}</button>`;
+  }).join('');
+}
+
+function selectDay(dateStr){
+  viewingDate = dateStr;
+  renderDaySelector();
+  updateHeader();
+  renderLog();
+  renderReport();
+}
+
+// ── HEADER ──
+function updateHeader(){
+  loadData();
+  const txs = txForDate(viewingDate);
+  let total=0,cash=0,aba=0,grab=0;
+  txs.forEach(t=>{total+=t.total;if(t.method==='cash')cash+=t.total;else if(t.method==='grab')grab+=t.total;else aba+=t.total;});
+  document.getElementById('totalRevenue').textContent=fmt(total);
+  document.getElementById('totalCash').textContent=fmt(cash);
+  document.getElementById('totalAba').textContent=fmt(aba);
+  const grabEl=document.getElementById('totalGrab');
+  if(grabEl)grabEl.textContent=fmt(grab);
+}
+
+// ── LOG ──
+function renderLog(){
+  loadData();
+  const txs = txForDate(viewingDate);
+  const dayRec = days.find(d=>d.date===viewingDate);
+  const todayStr = new Date().toDateString();
+  const isToday = viewingDate===todayStr;
+
+  let statusHtml='';
+  if(dayRec && dayRec.closedAt){
+    const t=new Date(dayRec.closedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    statusHtml=`<div class="day-status-card closed"><div><div class="dsc-label closed">Day Closed</div><div class="dsc-time">Closed at ${t}</div></div><div class="dsc-dot closed"></div></div>`;
+  } else if(dayRec && dayRec.openedAt && isToday){
+    const t=new Date(dayRec.openedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    statusHtml=`<div class="day-status-card open"><div><div class="dsc-label open">Day Open</div><div class="dsc-time">Opened at ${t}</div></div><div class="dsc-dot open"></div></div>`;
+  } else if(!dayRec && isToday){
+    statusHtml=`<div class="day-status-card not-started"><div><div class="dsc-label not-started">Not started yet</div><div class="dsc-time">Staff hasn't opened the day</div></div><div class="dsc-dot not-started"></div></div>`;
+  }
+
+  const el=document.getElementById('logContainer');
+  if(!txs.length){
+    el.innerHTML=statusHtml+`<div class="log-empty"><div class="emoji">🍵</div>No sales recorded${isToday?'':' on this day'}.</div>`;
+    return;
+  }
+
+  el.innerHTML = statusHtml + txs.map(tx=>{
+    const time=new Date(tx.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    const ml=tx.method==='aba'?'ABA':'Cash';
+    const wasEdited=tx.editLog&&tx.editLog.length>0;
+    const staffEdited=wasEdited&&tx.editLog.some(e=>e.by==='Staff');
+    const badge=wasEdited?`<span class="edited-badge ${staffEdited?'staff':'owner'}">✏️ ${staffEdited?'Staff Edit':'Edited'}</span>`:'';
+    const changeNote=tx.method==='cash'&&tx.cashGiven!=null
+      ?`<div style="font-size:11px;color:var(--muted);margin-top:4px">Given ${fmt(tx.cashGiven)} · Change ${fmt(tx.change)}</div>`:'';
+
+    let histHtml='';
+    if(wasEdited&&tx.editLog.length){
+      const entries=tx.editLog.map(e=>{
+        const parts=[];
+        if(e.removed&&e.removed.length) parts.push(e.removed.map(r=>`<span class="removed">${r.qty}× ${r.name}</span>`).join(', '));
+        if(e.added&&e.added.length)   parts.push(e.added.map(a=>`<span class="added">+${a.qty}× ${a.name}</span>`).join(', '));
+        return `<div class="edit-entry"><strong style="color:${e.by==='Staff'?'#b33a3a':'var(--edited)'};">${e.by||'Owner'}</strong> · ${e.time} — ${parts.join(' → ')}</div>`;
+      }).join('');
+      histHtml=`<div class="edit-history"><div class="edit-history-title">Edit history</div>${entries}</div>`;
+    }
+
+    const canEdit = !dayRec || !dayRec.closedAt || viewingDate===new Date().toDateString();
+    const editBtn = canEdit ? `<button class="tx-edit" onclick="openEditModal(${tx.id})">Edit</button>` : '';
+
+    return `
+    <div class="tx-item ${staffEdited?'staff-edited':wasEdited?'was-edited':''}">
+      <div class="tx-row">
+        <div><div class="tx-time">${time} ${badge}</div><span class="tx-method ${tx.method}">${ml}</span></div>
+        <div class="tx-actions">
+          <div class="tx-amount">${fmt(tx.total)}</div>
+          ${editBtn}
+          <button class="tx-delete" onclick="deleteTx(${tx.id})">×</button>
+        </div>
+      </div>
+      <div class="tx-items">${tx.items.map(i=>`${i.qty}× ${i.name}`).join(' · ')}</div>
+      ${changeNote}${histHtml}
+    </div>`;
+  }).join('');
+}
+
+function deleteTx(id){
+  if(!confirm('Delete this transaction?')) return;
+  loadData();
+  transactions=transactions.filter(t=>t.id!==id);
+  localStorage.setItem('mc_transactions',JSON.stringify(transactions));
+  deleteTxCloud(id);
+  updateHeader(); renderLog(); renderReport(); renderDaySelector();
+}
+
+// ── EDIT ──
+function openEditModal(txId){
+  loadData();
+  const tx=transactions.find(t=>t.id===txId); if(!tx) return;
+  editTxId=txId; editCounts={};
+  tx.items.forEach(i=>{editCounts[i.id]=i.qty;});
+  document.getElementById('editModalSub').textContent=
+    new Date(tx.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · '+(tx.method==='aba'?'ABA':'Cash');
+  renderEditItems();
+  document.getElementById('editModal').classList.add('open');
+}
+function renderEditItems(){
+  document.getElementById('editItems').innerHTML=allItems().map(item=>`
+    <div class="edit-item-row">
+      <div><div class="edit-item-name">${item.name}</div><div class="edit-item-price">${fmt(item.price)}</div></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="btn-count btn-minus" onclick="editChange('${item.id}',-1)">−</button>
+        <span class="item-count ${(editCounts[item.id]||0)>0?'has-sales':''}" id="edit-cnt-${item.id}">${editCounts[item.id]||0}</span>
+        <button class="btn-count btn-plus" onclick="editChange('${item.id}',1)">+</button>
+      </div>
+    </div>`).join('');
+  updateEditTotal();
+}
+function editChange(id,delta){
+  editCounts[id]=Math.max(0,(editCounts[id]||0)+delta);
+  const el=document.getElementById('edit-cnt-'+id);
+  el.textContent=editCounts[id];
+  el.className='item-count'+(editCounts[id]>0?' has-sales':'');
+  updateEditTotal();
+}
+function updateEditTotal(){
+  let t=0;for(const [id,qty] of Object.entries(editCounts)){if(qty>0){const item=getItem(id);if(item)t+=item.price*qty;}}
+  document.getElementById('editTotal').textContent=fmt(t);
+}
+function confirmEdit(){
+  loadData();
+  const tx=transactions.find(t=>t.id===editTxId); if(!tx) return;
+  const before={};
+  tx.items.forEach(i=>{before[i.id]={name:i.name,qty:i.qty};});
+  const newItems=[]; let newTotal=0;
+  for(const [id,qty] of Object.entries(editCounts)){
+    if(qty>0){const item=getItem(id);newItems.push({id,name:item.name,qty,price:item.price});newTotal+=item.price*qty;}
+  }
+  if(!newItems.length){showToast('Add at least one item');return;}
+  const after={};
+  newItems.forEach(i=>{after[i.id]={name:i.name,qty:i.qty};});
+  const removed=[],added=[];
+  new Set([...Object.keys(before),...Object.keys(after)]).forEach(id=>{
+    const bq=before[id]?.qty||0,aq=after[id]?.qty||0,name=before[id]?.name||after[id]?.name;
+    if(bq>aq&&aq===0) removed.push({name,qty:bq});
+    else if(bq>aq) removed.push({name,qty:bq-aq});
+    if(aq>bq) added.push({name,qty:aq-bq});
+  });
+  if(!tx.editLog) tx.editLog=[];
+  tx.editLog.push({time:new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),by:'Owner',removed,added,oldTotal:tx.total,newTotal});
+  tx.items=newItems; tx.total=newTotal; tx.cashGiven=null; tx.change=null;
+  localStorage.setItem('mc_transactions',JSON.stringify(transactions));
+  pushTx(tx);
+  closeEditModal(); updateHeader(); renderLog(); renderReport();
+  showToast('Order updated · '+fmt(newTotal));
+}
+function closeEditModal(){document.getElementById('editModal').classList.remove('open');editTxId=null;editCounts={};}
+
+// ── REPORT ──
+function renderReport(){
+  loadData();
+  const txs=txForDate(viewingDate);
+  let cash=0,aba=0,grab=0,grabNet=0; const itemMap={}; let editCount=0;
+  txs.forEach(tx=>{
+    if(tx.method==='cash')cash+=tx.total;
+    else if(tx.method==='grab'){grab+=tx.total;grabNet+=(tx.grabNet||tx.total*0.75);}
+    else aba+=tx.total;
+    if(tx.editLog&&tx.editLog.length)editCount++;
+    tx.items.forEach(i=>{if(!itemMap[i.name])itemMap[i.name]={qty:0,rev:0};itemMap[i.name].qty+=i.qty;itemMap[i.name].rev+=i.qty*i.price;});
+  });
+  document.getElementById('rCash').textContent=fmt(cash);
+  document.getElementById('rAba').textContent=fmt(aba);
+  const total=cash+aba+grab;
+  const avg=txs.length?total/txs.length:0;
+  const grabCommission=grab-grabNet;
+  document.getElementById('rStats').innerHTML=`
+    <div class="stat-row"><span>Transactions</span><span class="val">${txs.length}</span></div>
+    <div class="stat-row"><span>Avg. order value</span><span class="val">${fmt(avg)}</span></div>
+    <div class="stat-row"><span>Edited orders</span><span class="val" style="color:${editCount>0?'#b33a3a':'var(--forest)'}">${editCount}</span></div>
+    ${grab>0?`
+    <div class="stat-row"><span>Grab gross</span><span class="val" style="color:#00b14f">${fmt(grab)}</span></div>
+    <div class="stat-row"><span>Grab commission (25%)</span><span class="val" style="color:#c0473a">−${fmt(grabCommission)}</span></div>
+    <div class="stat-row"><span>Grab net</span><span class="val" style="color:#00b14f">${fmt(grabNet)}</span></div>`:''}
+  `;
+  const sorted=Object.entries(itemMap).sort((a,b)=>b[1].rev-a[1].rev);
+  document.getElementById('rItems').innerHTML=sorted.length
+    ?sorted.map(([name,d])=>`<div class="report-row"><span>${name}<span class="qty">×${d.qty}</span></span><span class="val">${fmt(d.rev)}</span></div>`).join('')
+    :`<div style="color:var(--muted);font-size:13px;padding:8px 0;">No sales on this day.</div>`;
+}
+
+// ── HISTORY VIEW ──
+function renderHistory(){
+  loadData();
+  const dateSet=new Set();
+  transactions.forEach(t=>{if(t.dayDate)dateSet.add(t.dayDate);});
+  days.forEach(d=>dateSet.add(d.date));
+  const sorted=[...dateSet].sort((a,b)=>new Date(b)-new Date(a));
+
+  if(!sorted.length){
+    document.getElementById('historyContainer').innerHTML=`<div class="log-empty"><div class="emoji">📅</div>No days recorded yet.</div>`;
+    return;
+  }
+
+  document.getElementById('historyContainer').innerHTML=sorted.map(dateStr=>{
+    const dayRec=days.find(d=>d.date===dateStr);
+    const txs=transactions.filter(t=>t.dayDate===dateStr);
+    let total=0; txs.forEach(t=>total+=t.total);
+    const isClosed=dayRec&&dayRec.closedAt;
+    const isOpen=dayRec&&dayRec.openedAt&&!dayRec.closedAt;
+    const isToday=dateStr===new Date().toDateString();
+    const label=isToday?'Today — '+new Date(dateStr).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
+      :new Date(dateStr).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+    const statusLabel=isClosed?'Closed':isOpen?'Open':'—';
+    const openTime=dayRec&&dayRec.openedAt?new Date(dayRec.openedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'—';
+    const closeTime=dayRec&&dayRec.closedAt?new Date(dayRec.closedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
+    const meta=txs.length+' transactions · Open '+openTime+(closeTime?' · Close '+closeTime:'');
+    return `
+    <div class="history-day-card" onclick="selectDay('${dateStr}');switchTabByName('log')">
+      <div>
+        <div class="hdc-date">${label}</div>
+        <div class="hdc-meta">${meta}</div>
+      </div>
+      <div class="hdc-right">
+        <div class="hdc-total">${fmt(total)}</div>
+        <div class="hdc-status ${isClosed?'closed':'open'}">${statusLabel}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── MENU MANAGEMENT ──
+let itemFormMode = 'add'; // 'add' | 'edit'
+let editingItemId = null;
+let editingItemCat = null;
+let itemAvailable = true;
+
+function renderMenuManage() {
+  MENU = loadMenu();
+  const cats = {matcha:'🍵 Matcha', coffee:'☕ Coffee', tea:'🫖 Tea'};
+  document.getElementById('menuManageContainer').innerHTML =
+    Object.entries(cats).map(([cat, label]) => `
+      <div class="menu-cat-block">
+        <div class="menu-cat-header">
+          <span class="menu-cat-title">${label}</span>
+          <button class="add-item-btn" onclick="openItemForm('add','${cat}')">+ Add</button>
+        </div>
+        ${(MENU[cat]||[]).map(item => `
+          <div class="menu-manage-item ${item.available===false?'mmi-unavail':''}">
+            <div class="mmi-info">
+              <div class="mmi-name">${item.name}${item.available===false?' <span style="font-size:10px;color:#bbb;font-weight:400">(Hidden)</span>':''}</div>
+              <div class="mmi-price">$${item.price.toFixed(2)}</div>
+            </div>
+            <div class="mmi-actions">
+              <button class="mmi-edit-btn" onclick="openItemForm('edit','${cat}','${item.id}')">Edit</button>
+              <button class="mmi-del-btn" onclick="deleteItem('${cat}','${item.id}')">Remove</button>
+            </div>
+          </div>`).join('')}
+      </div>`).join('');
+}
+
+function openItemForm(mode, cat, itemId) {
+  itemFormMode = mode;
+  editingItemCat = cat;
+  editingItemId = itemId || null;
+  itemAvailable = true;
+
+  document.getElementById('itemFormTitle').textContent = mode==='add' ? 'Add Drink' : 'Edit Drink';
+  document.getElementById('itemFormSub').textContent = mode==='add' ? 'Fill in the details below' : 'Update the drink details';
+  document.getElementById('itemCat').value = cat;
+
+  if (mode==='edit' && itemId) {
+    const item = MENU[cat]?.find(i=>i.id===itemId);
+    if (item) {
+      document.getElementById('itemName').value = item.name;
+      document.getElementById('itemPrice').value = item.price.toFixed(2);
+      document.getElementById('itemCat').value = cat;
+      itemAvailable = item.available !== false;
+    }
+  } else {
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemPrice').value = '';
+  }
+  const tog = document.getElementById('itemAvailToggle');
+  tog.className = 'toggle' + (itemAvailable ? ' on' : '');
+  document.getElementById('itemFormModal').classList.add('open');
+  setTimeout(()=>document.getElementById('itemName').focus(), 300);
+}
+
+function toggleAvail() {
+  itemAvailable = !itemAvailable;
+  document.getElementById('itemAvailToggle').className = 'toggle' + (itemAvailable ? ' on' : '');
+}
+
+function saveItem() {
+  const name = document.getElementById('itemName').value.trim();
+  const price = parseFloat(document.getElementById('itemPrice').value);
+  const cat = document.getElementById('itemCat').value;
+
+  if (!name) { showToast('Please enter a drink name'); return; }
+  if (isNaN(price) || price < 0) { showToast('Please enter a valid price'); return; }
+
+  MENU = loadMenu();
+
+  if (itemFormMode === 'add') {
+    if (!MENU[cat]) MENU[cat] = [];
+    const newId = cat[0] + Date.now();
+    MENU[cat].push({ id: newId, name, price, available: itemAvailable });
+    showToast(name + ' added ✓');
+  } else {
+    // if category changed, move item
+    const oldCat = editingItemCat;
+    const idx = MENU[oldCat]?.findIndex(i=>i.id===editingItemId);
+    if (idx !== -1 && idx !== undefined) {
+      const item = { ...MENU[oldCat][idx], name, price, available: itemAvailable };
+      if (cat !== oldCat) {
+        MENU[oldCat].splice(idx, 1);
+        if (!MENU[cat]) MENU[cat] = [];
+        MENU[cat].push(item);
+      } else {
+        MENU[oldCat][idx] = item;
+      }
+    }
+    showToast(name + ' updated ✓');
+  }
+
+  saveMenu(MENU);
+  closeItemForm();
+  renderMenuManage();
+}
+
+function deleteItem(cat, itemId) {
+  const item = MENU[cat]?.find(i=>i.id===itemId);
+  if (!item) return;
+  if (!confirm(`Remove "${item.name}" from the menu?`)) return;
+  MENU = loadMenu();
+  MENU[cat] = MENU[cat].filter(i=>i.id!==itemId);
+  saveMenu(MENU);
+  renderMenuManage();
+  showToast(item.name + ' removed');
+}
+
+function closeItemForm() {
+  document.getElementById('itemFormModal').classList.remove('open');
+}
+
+// ── TABS ──
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('view-'+tab).classList.add('active');
+  if(tab==='log'){loadData();renderLog();}
+  if(tab==='report'){renderReport();}
+  if(tab==='history'){renderHistory();}
+  if(tab==='menu'){renderMenuManage();}
+  if(tab==='inventory'){renderInventory();}
+}
+function switchTabByName(tab){
+  const btn=[...document.querySelectorAll('.tab')].find(b=>b.textContent.toLowerCase().includes(tab));
+  if(btn) switchTab(tab,btn);
+}
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+document.getElementById('editModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeEditModal();});
+document.getElementById('itemFormModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeItemForm();});
+setInterval(()=>{if(document.getElementById('app').style.display!=='none'){refreshFromCloud().then(()=>{renderDaySelector();renderLog();updateHeader();});}},30000);
+
+// ── INVENTORY ──
+const DEFAULT_INGREDIENTS = [
+  // milks
+  { id:'ing_oat',   name:'Oat Milk',      unit:'ml',  stock:6000, threshold:1000,
+    usedBy:{ m1:140, m5:160, c2:140 } },
+  { id:'ing_reg',   name:'Regular Milk',  unit:'ml',  stock:3000, threshold:800,
+    usedBy:{ m4:0, c2:0 } }, // coffee latte uses regular by default
+  // matcha
+  { id:'ing_mat',   name:'Matcha Powder', unit:'g',   stock:200,  threshold:40,
+    usedBy:{ m1:4, m2:4, m3:4, m4:5, m5:4 } },
+];
+
+// usedBy maps drink id → ml/g per serving
+
+function loadInventory() {
+  return JSON.parse(localStorage.getItem('mc_inventory') || 'null') || DEFAULT_INGREDIENTS;
+}
+function saveInventory(inv) {
+  localStorage.setItem('mc_inventory', JSON.stringify(inv));
+}
+
+// Called whenever a sale is committed — deduct from stock
+function deductInventory(items) {
+  const inv = loadInventory();
+  items.forEach(({ id, qty }) => {
+    inv.forEach(ing => {
+      const usage = ing.usedBy?.[id];
+      if (usage) ing.stock = Math.max(0, (ing.stock || 0) - usage * qty);
+    });
+  });
+  saveInventory(inv);
+}
+
+function getStockStatus(ing) {
+  const pct = ing.stock / (ing.threshold * 3); // full = 3× threshold
+  if (ing.stock <= 0)              return 'empty';
+  if (ing.stock <= ing.threshold)  return 'low';
+  return 'ok';
+}
+
+function fmtStock(ing) {
+  if (ing.unit === 'ml') {
+    return ing.stock >= 1000
+      ? (ing.stock / 1000).toFixed(2) + ' L'
+      : ing.stock + ' ml';
+  }
+  return ing.stock + ' ' + ing.unit;
+}
+
+function renderInventory() {
+  const inv = loadInventory();
+  const MENU = loadMenu();
+  const allMenuItems = Object.values(MENU).flat();
+
+  // Status banner
+  const hasEmpty = inv.some(i => i.stock <= 0);
+  const hasLow   = inv.some(i => i.stock > 0 && i.stock <= i.threshold);
+  let bannerClass = 'all-ok', bannerText = '✅ All ingredients stocked';
+  if (hasEmpty) { bannerClass='has-empty'; bannerText='🔴 One or more ingredients are out of stock!'; }
+  else if (hasLow) { bannerClass='has-low'; bannerText='⚠️ Some ingredients are running low — time to restock'; }
+
+  // Group by type
+  const milks  = inv.filter(i => i.id.startsWith('ing_oat') || i.id.startsWith('ing_reg') || i.unit==='ml');
+  const powders = inv.filter(i => i.unit==='g');
+
+  function renderIngredient(ing) {
+    const status = getStockStatus(ing);
+    const pct = Math.min(100, Math.round((ing.stock / (ing.threshold * 4)) * 100));
+    // Which drinks use this?
+    const usedByDrinks = allMenuItems.filter(d => ing.usedBy?.[d.id]);
+    return `
+    <div class="inv-ingredient">
+      <div class="inv-top">
+        <div>
+          <div class="inv-name">${ing.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">
+            Warning at ${ing.unit==='ml'&&ing.threshold>=1000?(ing.threshold/1000)+'L':ing.threshold+' '+ing.unit}
+          </div>
+        </div>
+        <div class="inv-level ${status}">${fmtStock(ing)}</div>
+      </div>
+      <div class="inv-bar-wrap">
+        <div class="inv-bar ${status}" style="width:${pct}%"></div>
+      </div>
+      <div class="inv-meta">
+        <div class="inv-meta-left">
+          ${status==='ok'?'<span style="color:var(--cash)">● In stock</span>':
+            status==='low'?'<span style="color:#c8820a">● Running low</span>':
+            '<span style="color:#c0473a">● Out of stock</span>'}
+        </div>
+        <button class="inv-topup-btn" onclick="openTopup('${ing.id}')">+ Top Up</button>
+      </div>
+      ${usedByDrinks.length ? `
+      <div class="inv-usage-block">
+        <div class="inv-usage-title">Used in</div>
+        ${usedByDrinks.map(d=>`
+          <div class="inv-usage-row">
+            <span>${d.name}</span>
+            <span>${ing.usedBy[d.id]} ${ing.unit} per cup${ing.stock>0?' · ~'+Math.floor(ing.stock/ing.usedBy[d.id])+' cups left':' · <b style="color:#c0473a">can\'t serve</b>'}</span>
+          </div>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }
+
+  document.getElementById('inventoryContainer').innerHTML = `
+    <div class="inv-status-banner ${bannerClass}">${bannerText}</div>
+    <div class="inv-section-label">🥛 Milk</div>
+    ${milks.map(renderIngredient).join('')}
+    <div class="inv-section-label">🍵 Powder</div>
+    ${powders.map(renderIngredient).join('')}
+  `;
+}
+
+// ── TOPUP MODAL ──
+let topupIngId = null;
+function openTopup(ingId) {
+  const inv = loadInventory();
+  const ing = inv.find(i=>i.id===ingId);
+  if (!ing) return;
+  topupIngId = ingId;
+  document.getElementById('topupName').textContent = ing.name;
+  document.getElementById('topupCurrent').textContent = 'Current stock: ' + fmtStock(ing);
+  document.getElementById('topupAmount').value = '';
+  document.getElementById('topupThreshold').value = ing.threshold;
+  document.getElementById('topupUnit').textContent = ing.unit==='ml'?'ml (e.g. 1000 = 1L, 6000 = 6L)':ing.unit;
+  document.getElementById('topupThresholdUnit').textContent = ing.unit==='ml'?'ml (e.g. 1000 = warn when below 1L)':ing.unit;
+
+  // quick-add presets
+  const presets = ing.unit==='ml' ? [1000,2000,3000,6000] : [50,100,200];
+  document.getElementById('quickTopup').innerHTML = presets.map(v=>
+    `<button class="quick-btn" onclick="document.getElementById('topupAmount').value=${v}">${ing.unit==='ml'&&v>=1000?(v/1000)+'L':v+ing.unit}</button>`
+  ).join('');
+
+  document.getElementById('topupModal').classList.add('open');
+  setTimeout(()=>document.getElementById('topupAmount').focus(),300);
+}
+
+function confirmTopup() {
+  const inv = loadInventory();
+  const ing = inv.find(i=>i.id===topupIngId);
+  if (!ing) return;
+  const add = parseFloat(document.getElementById('topupAmount').value)||0;
+  const thresh = parseFloat(document.getElementById('topupThreshold').value)||ing.threshold;
+  ing.stock += add;
+  ing.threshold = thresh;
+  saveInventory(inv);
+  pushInventory(inv);
+  closeTopup();
+  renderInventory();
+  showToast(ing.name + ' topped up ✓');
+}
+
+function closeTopup() {
+  document.getElementById('topupModal').classList.remove('open');
+  topupIngId = null;
+}
+
+document.getElementById('topupModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeTopup();});
+
+</script>
+</body>
+</html>
